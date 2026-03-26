@@ -48,3 +48,22 @@ node node_modules/release-governance-core/scripts/install.mjs /path/to/target-re
 ## Node compatibility
 
 - Node 18+
+
+## Version policy
+
+- PATCH: bug fixes only (no behavior change)
+- MINOR: new features, backward compatible
+- MAJOR: breaking enforcement or rule changes
+
+## Gate compatibility modes
+
+Set `GATE_MODE` to control enforcement strictness:
+
+- `strict` (default): full blocking behavior
+- `relaxed`: value-change diffs are treated as `SAFE` and blocking is reduced for non-removal diffs
+
+Example:
+
+```bash
+GATE_MODE=relaxed node scripts/release-gate.mjs --json
+```

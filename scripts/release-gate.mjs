@@ -4,6 +4,8 @@ import { execSync } from "node:child_process";
 
 const args = new Set(process.argv.slice(2));
 const jsonMode = args.has("--json");
+const gateMode = (process.env.GATE_MODE || "strict").toLowerCase();
+const relaxedMode = gateMode === "relaxed";
 
 const projectRoot = path.resolve(process.env.PROJECT_ROOT || process.cwd());
 const distPath = process.env.DIST_PATH || "dist";
@@ -199,10 +201,12 @@ if (baselineTag && fileExists(cssRel) && fileExists(minRel)) {
 
     if (addedSelectors.length === 0 && removedSelectors.length === 0 && changedSelectors.length === 0) {
       classification = "NONE";
-    } else if (removedClassSelectors.length > 0 || changedClassSelectors.length > 0) {
+    } else if (removedClassSelectors.length > 0) {
       classification = "BREAKING";
+    } else if (changedClassSelectors.length > 0) {
+      classification = relaxedMode ? "SAFE" : "BREAKING";
     } else if (removedSelectors.length > 0 || changedSelectors.length > 0) {
-      classification = "RISKY";
+      classification = relaxedMode ? "SAFE" : "RISKY";
     } else {
       classification = "SAFE";
     }
@@ -210,17 +214,17 @@ if (baselineTag && fileExists(cssRel) && fileExists(minRel)) {
     if (removedSelectors.length > 0) {
       violations.push(`Removed selectors detected (${removedSelectors.length}).`);
     }
-    if (changedClassSelectors.length > 0 && versionChange !== "major") {
+    if (!relaxedMode && changedClassSelectors.length > 0 && versionChange !== "major") {
       violations.push("Existing class behavior changed but MAJOR version bump is missing.");
     }
 
     if (classification === "BREAKING" && versionChange !== "major") {
       violations.push(`BREAKING changes require MAJOR bump (detected ${versionChange.toUpperCase()} from ${baselineVersion} -> ${currentVersion}).`);
     }
-    if (classification === "SAFE" && !["minor", "patch"].includes(versionChange) && versionChange !== "none") {
-      violations.push(`SAFE changes require PATCH or MINOR bump (detected ${versionChange.toUpperCase()}).`);
+    if (classification === "SAFE" && !["major", "minor", "patch"].includes(versionChange) && versionChange !== "none") {
+      violations.push(`SAFE changes require PATCH, MINOR, or MAJOR bump (detected ${versionChange.toUpperCase()}).`);
     }
-    if (classification === "RISKY") {
+    if (classification === "RISKY" && !relaxedMode) {
       violations.push("RISKY changes detected and blocked by policy until explicitly approved.");
     }
 
@@ -277,6 +281,7 @@ if (classification !== "NONE") {
 
 console.log("DEBUG classification:", classification);
 console.log("DEBUG versionChange:", versionChange);
+console.log("DEBUG gateMode:", gateMode);
 console.log("DEBUG violations:", JSON.stringify(violations, null, 2));
 
 if (classification === "NONE") {

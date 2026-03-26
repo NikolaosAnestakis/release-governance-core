@@ -2,10 +2,17 @@ name: Reusable CI Gate
 
 on:
   workflow_call:
+    inputs:
+      gate_mode:
+        required: false
+        type: string
+        default: strict
 
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      GATE_MODE: ${{ inputs.gate_mode }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

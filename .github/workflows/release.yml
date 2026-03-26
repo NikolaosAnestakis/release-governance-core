@@ -2,6 +2,11 @@ name: Reusable Automated Release
 
 on:
   workflow_call:
+    inputs:
+      gate_mode:
+        required: false
+        type: string
+        default: strict
 
 permissions:
   contents: write
@@ -17,6 +22,8 @@ jobs:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     environment: release
+    env:
+      GATE_MODE: strict
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
